@@ -2,7 +2,7 @@
 set_property -dict {PACKAGE_PIN R3 IOSTANDARD LVDS_25} [get_ports sys_clk_p]
 set_property -dict {PACKAGE_PIN P3 IOSTANDARD LVDS_25} [get_ports sys_clk_n]
 # Board oscillator: 200 MHz. Vivado derives the 40 MHz CPU clock from the MMCM.
-create_clock -name sys_clk -period 5.000 [get_ports sys_clk_p]
+create_clock -period 5.000 -name sys_clk [get_ports sys_clk_p]
 set_property -dict {PACKAGE_PIN U4 IOSTANDARD LVCMOS15} [get_ports cpu_reset]
 set_property -dict {PACKAGE_PIN M26 IOSTANDARD LVCMOS33} [get_ports pass_led]
 set_property -dict {PACKAGE_PIN U19 IOSTANDARD LVCMOS18} [get_ports uart_tx]

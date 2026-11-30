@@ -1,13 +1,37 @@
-# Run with Vivado in batch mode. Pass sim, project or bit as the first Tcl argument.
+# Run with Vivado in batch mode. Pass sim, sim-dot, sim-crc, sim-aes, project or bit as the first Tcl argument.
 set action [lindex $argv 0]
-if {$argc != 1 || $action ni {sim project bit}} {
-    error "Expected one argument: sim, project or bit"
+if {$argc != 1 || $action ni {sim sim-dot sim-crc sim-aes project bit}} {
+    error "Expected one argument: sim, sim-dot, sim-crc, sim-aes, project or bit"
 }
 set root [file dirname [file dirname [file normalize [info script]]]]
 set repo [file dirname $root]
 set out [file join $root build uart_loader]
-if {$action eq "sim"} { set out [file join $out simulation] }
-set args [expr {$action eq "sim" ? "--simulation" : ""}]
+set simulation [expr {$action in {sim sim-dot sim-crc sim-aes}}]
+set testbench tb_ac701_cva6_soc
+set fixtures {test_a.hex test_b.hex}
+set args {}
+set simulation_defines {XSIM VERILATOR}
+if {$action eq "sim"} {
+    set out [file join $out simulation]
+    set args {--simulation}
+} elseif {$action eq "sim-dot"} {
+    set out [file join $out simulation_dot]
+    set testbench tb_ac701_accelerator
+    set fixtures {dot_product_demo.mem}
+    set args {--preload-demo dot_product_demo}
+} elseif {$action eq "sim-crc"} {
+    set out [file join $out simulation_crc]
+    set testbench tb_ac701_accelerator
+    set fixtures {crc32_demo.mem}
+    set args {--preload-demo crc32_demo}
+    lappend simulation_defines CRC32_SIM
+} elseif {$action eq "sim-aes"} {
+    set out [file join $out simulation_aes]
+    set testbench tb_ac701_accelerator
+    set fixtures {aes128_demo.mem}
+    set args {--preload-demo aes128_demo}
+    lappend simulation_defines AES128_SIM
+}
 set result [exec python3 [file join $root scripts build_rom.py] $out {*}$args]
 if {$result ne ""} { puts $result }
 
@@ -31,7 +55,7 @@ proc read_manifest {file mappings} {
     }
 }
 
-set project_dir [file join $out [expr {$action eq "sim" ? "uart_sim" : "project"}]]
+set project_dir [file join $out [expr {$simulation ? "uart_sim" : "project_aes"}]]
 create_project -force cva6_ac701 $project_dir -part xc7a200tfbg676-2
 set_param general.maxThreads 1
 set_property source_mgmt_mode None [current_project]
@@ -69,27 +93,27 @@ foreach module {slib_clock_div slib_counter slib_edge_detect slib_fifo
                 uart_baudgen uart_interrupt uart_receiver uart_transmitter apb_uart} {
     lappend sources [file join $apu apb_uart src ${module}.sv]
 }
-set rtl [glob -directory [file join $root rtl] *.sv]
+set rtl [glob -directory [file join $root rtl] *.sv *.v]
 add_files -norecurse [concat $sources $rtl [file join $out boot_test.mem]]
 set_property include_dirs $includes [get_filesets sources_1]
 set_property top ac701_top [get_filesets sources_1]
 add_files -fileset constrs_1 [file join $root constraints ac701.xdc]
-add_files -fileset sim_1 [file join $root sim tb_ac701_cva6_soc.sv]
-set_property top tb_ac701_cva6_soc [get_filesets sim_1]
-if {$action eq "sim"} {
+add_files -fileset sim_1 [file join $root sim ${testbench}.sv]
+set_property top $testbench [get_filesets sim_1]
+if {$simulation} {
     # Use CVA6's lightweight tracer in XSIM. Its class-based tracer prevents
     # the XSIM 2025.2 kernel from starting on this target.
-    set_property verilog_define {XSIM VERILATOR} [get_filesets sim_1]
+    set_property verilog_define $simulation_defines [get_filesets sim_1]
     launch_simulation -step compile
     cd [file join $project_dir cva6_ac701.sim sim_1 behav xsim]
-    foreach fixture {test_a.hex test_b.hex} {
+    foreach fixture $fixtures {
         file copy -force [file join $out $fixture] [pwd]
     }
-    set snapshot tb_ac701_cva6_soc_behav
+    set snapshot ${testbench}_behav
     # A fresh, non-debug snapshot avoids a kernel startup error with debug metadata.
     exec xelab --relax --mt 4 -L xil_defaultlib -L uvm -L unisims_ver \
         -L unimacro_ver -L secureip --snapshot $snapshot \
-        xil_defaultlib.tb_ac701_cva6_soc xil_defaultlib.glbl > elaborate.log 2>@1
+        xil_defaultlib.$testbench xil_defaultlib.glbl > elaborate.log 2>@1
     set sim_log [file join [pwd] simulate.log]
     set result_file [file join [pwd] boot_result.txt]
     file delete -force $result_file
@@ -121,7 +145,7 @@ if {$action eq "project"} {
 launch_runs impl_1 -to_step route_design -jobs 1
 wait_on_run impl_1
 if {[get_property STATUS [get_runs impl_1]] ne "route_design Complete!"} {
-    error "Implementation failed. See build/project/cva6_ac701.runs/"
+    error "Implementation failed. See $project_dir/cva6_ac701.runs/"
 }
 open_run impl_1
 report_clocks -file [file join $out clocks.rpt]

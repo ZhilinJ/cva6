@@ -24,7 +24,7 @@ with subprocess.Popen(
     [kernel], env=env, text=True, stdin=subprocess.PIPE,
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
 ) as proc:
-    watchdog = Timer(360, proc.kill)
+    watchdog = Timer(1200, proc.kill)
     watchdog.start()
     try:
         for line in proc.stdout:
@@ -32,8 +32,8 @@ with subprocess.Popen(
             if line.startswith("=elaboration-done,"):
                 proc.stdin.write("1-exec-run\n")
             elif line.startswith("1*stopped,"):
-                # XSIM reports time in picoseconds. The testbench times out at 10 ms.
-                proc.stdin.write("2-exec-continue -time 10100000000\n")
+                # XSIM reports time in picoseconds. The testbench times out at 20 ms.
+                proc.stdin.write("2-exec-continue -time 20100000000\n")
             elif line.startswith("2*stopped,"):
                 proc.stdin.write("3-gdb-exit\n")
             else:

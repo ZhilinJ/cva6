@@ -103,18 +103,28 @@ module tb_ac701_cva6_soc;
 
     reset_cpu();
     upload(1, 0);
-    expect_byte("B");
+    expect_byte("M");
+    expect_byte("M");
+    expect_byte("I");
+    expect_byte("O");
+    expect_byte(" ");
+    expect_byte("P");
+    expect_byte("A");
+    expect_byte("S");
+    expect_byte("S");
+    expect_byte(8'h0d);
+    expect_byte(8'h0a);
     if (!app_executed) $fatal(1, "Application B did not retire instructions from BRAM");
     fd = $fopen("boot_result.txt", "w");
     if (fd == 0) $fatal(1, "Cannot open boot_result.txt");
-    $fdisplay(fd, "AC701 CVA6 UART LOADER PASS (CRC rejection and two uploaded applications)");
+    $fdisplay(fd, "AC701 CVA6 UART LOADER PASS (CRC rejection, two uploaded applications and MMIO)");
     $fclose(fd);
-    $display("AC701 CVA6 UART LOADER PASS (CRC rejection and two uploaded applications)");
+    $display("AC701 CVA6 UART LOADER PASS (CRC rejection, two uploaded applications and MMIO)");
     $finish;
   end
 
   initial begin
-    #10ms;
+    #20ms;
     $fatal(1, "UART loader timeout after receiving %0d replies and checking %0d", written, consumed);
   end
 endmodule
