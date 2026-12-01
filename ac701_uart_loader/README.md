@@ -7,7 +7,6 @@ The AC701 Artix-7 `xc7a200tfbg676-2` design uses the repository's
 | --- | --- |
 | `0x00010000–0x00010FFF` | Boot ROM, reset entry and loader firmware |
 | `0x10000000–0x10000FFF` | APB UART, registers at four-byte spacing |
-| `0x40000000` | Test status register |
 | `0x80000000–0x8000FFFF` | Application BRAM. The upper 4 KiB is reserved for stack. |
 
 The ROM waits for a UART upload after SW8 reset. The host sends `U`, waits
@@ -16,8 +15,7 @@ of up to 64 bytes is preceded by an `R` reply. The ROM writes the image
 into BRAM, verifies CRC32 by reading it back, executes `fence.i`, sends
 `K` and jumps to the application. `L`, `C` and `T` indicate invalid length,
 CRC mismatch and receive timeout. Valid images are 4 bytes through 60 KiB.
-The SoC marks UART and application BRAM as non-idempotent in the CVA6
-configuration to serialize accesses during loading and execution.
+The SoC marks the UART MMIO region as non-idempotent in the CVA6 configuration.
 
 ## Vivado and simulation
 

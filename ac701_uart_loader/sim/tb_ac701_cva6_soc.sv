@@ -10,7 +10,7 @@ module tb_ac701_cva6_soc;
   logic app_executed = 0;
 
   always #12.5 clk = ~clk;
-  ac701_cva6_soc dut (.clk_i(clk), .rst_ni(rst_n), .pass_o(),
+  ac701_cva6_soc dut (.clk_i(clk), .rst_ni(rst_n),
                      .uart_rx_i(uart_rx), .uart_tx_o(uart_tx));
 
   always @(posedge clk)

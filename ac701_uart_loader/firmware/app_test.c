@@ -43,6 +43,5 @@ int main(void)
         return 1;
 
     print_pass();
-    *(volatile uint32_t *)(uintptr_t)0x40000000 = UINT32_C(0x43564136);
     return 0;
 }

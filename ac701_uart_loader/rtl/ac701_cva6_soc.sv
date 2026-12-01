@@ -5,12 +5,10 @@ module ac701_cva6_soc (
     input logic clk_i,
     input logic rst_ni,
     input logic uart_rx_i,
-    output logic pass_o,
     output logic uart_tx_o
 );
   localparam logic [63:0] RomBase = 64'h0001_0000;
   localparam logic [63:0] AppBase = 64'h8000_0000;
-  localparam logic [63:0] StatusAddr = 64'h4000_0000;
   localparam logic [63:0] UartBase = 64'h1000_0000;
   function automatic config_pkg::cva6_cfg_t make_config();
     config_pkg::cva6_user_cfg_t cfg = cva6_config_pkg::cva6_cfg;
@@ -63,7 +61,7 @@ module ac701_cva6_soc (
       .clk_i, .rst_ni, .req_i(target_req[1]), .resp_o(target_resp[1]), .rx_i(uart_rx_i), .tx_o(uart_tx_o)
   );
 
-  // Decode the other endpoint's native memory requests into ROM, BRAM and status.
+  // Decode the other endpoint's native memory requests into ROM and BRAM.
   AXI_BUS #(
       .AXI_ADDR_WIDTH(Cfg.AxiAddrWidth), .AXI_DATA_WIDTH(Cfg.AxiDataWidth),
       .AXI_ID_WIDTH(Cfg.AxiIdWidth), .AXI_USER_WIDTH(Cfg.AxiUserWidth)
@@ -104,10 +102,5 @@ module ac701_cva6_soc (
   ac701_app_bram app_bram (
       .clk_i, .req_i(req && app_selected), .write_i(write_en),
       .index_i(addr[15:3]), .strobe_i(strobe), .wdata_i(wdata), .rdata_o(app_data)
-  );
-
-  ac701_test_status test_status (
-      .clk_i, .rst_ni, .write_i(req && write_en && addr == StatusAddr),
-      .strobe_i(strobe[3:0]), .data_i(wdata[31:0]), .pass_o
   );
 endmodule
