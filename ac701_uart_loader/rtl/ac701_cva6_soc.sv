@@ -14,10 +14,10 @@ module ac701_cva6_soc (
   localparam logic [63:0] UartBase = 64'h1000_0000;
   function automatic config_pkg::cva6_cfg_t make_config();
     config_pkg::cva6_user_cfg_t cfg = cva6_config_pkg::cva6_cfg;
-    // Serialize accesses to the UART and the BRAM used by the loader.
-    cfg.NrNonIdempotentRules = 2;
-    cfg.NonIdempotentAddrBase = 1024'({AppBase, UartBase});
-    cfg.NonIdempotentLength = 1024'({64'h1_0000, 64'h1000});
+    // Serialize UART MMIO accesses.
+    cfg.NrNonIdempotentRules = 1;
+    cfg.NonIdempotentAddrBase = 1024'(UartBase);
+    cfg.NonIdempotentLength = 1024'(64'h1000);
     return build_config_pkg::build_config(cfg);
   endfunction
   localparam config_pkg::cva6_cfg_t Cfg = make_config();
